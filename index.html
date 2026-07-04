@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ニュースBot | AIニュース自動収集・要約・配信システム（デモ）</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ヘッダー -->
+    <header class="header">
+      <button class="menu-toggle" id="menuToggle" aria-label="メニュー">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="header-brand">
+        <span class="brand-mark">N</span>
+        <div class="brand-text">
+          <span class="brand-name">ニュースBot</span>
+          <span class="brand-sub">AIニュース自動収集・要約・配信システム</span>
+        </div>
+      </div>
+      <span class="demo-badge">デモ版</span>
+    </header>
+
+    <div class="layout">
+
+      <!-- サイドバー -->
+      <nav class="sidebar" id="sidebar">
+        <ul class="nav-list">
+          <li><button class="nav-item active" data-view="dashboard">ダッシュボード</button></li>
+          <li><button class="nav-item" data-view="news">ニュース一覧</button></li>
+          <li><button class="nav-item" data-view="preview">AI要約プレビュー</button></li>
+          <li><button class="nav-item" data-view="delivery">配信イメージ</button></li>
+          <li><button class="nav-item" data-view="flow">仕組み説明</button></li>
+          <li><button class="nav-item" data-view="features">このシステムでできること</button></li>
+          <li><button class="nav-item" data-view="merits">導入メリット</button></li>
+          <li><button class="nav-item" data-view="about">このデモについて</button></li>
+        </ul>
+      </nav>
+
+      <!-- メイン -->
+      <main class="main">
+
+        <!-- ① ダッシュボード -->
+        <section class="view active" id="view-dashboard">
+          <h1 class="view-title">ダッシュボード</h1>
+          <p class="view-desc">本日のニュース処理状況を一目で確認できます。</p>
+
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span class="stat-label">取得したニュース件数</span>
+              <span class="stat-value" id="statFetched">0</span>
+              <span class="stat-unit">件</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">AI要約済み件数</span>
+              <span class="stat-value" id="statSummarized">0</span>
+              <span class="stat-unit">件</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">配信済み件数</span>
+              <span class="stat-value" id="statDelivered">0</span>
+              <span class="stat-unit">件</span>
+            </div>
+          </div>
+
+          <h2 class="section-title">配信先ごとの件数</h2>
+          <div class="card">
+            <ul class="channel-list" id="channelList"></ul>
+          </div>
+
+          <h2 class="section-title">最新ニュース</h2>
+          <div class="card">
+            <ul class="latest-list" id="latestList"></ul>
+          </div>
+        </section>
+
+        <!-- ② ニュース一覧 -->
+        <section class="view" id="view-news">
+          <h1 class="view-title">ニュース一覧</h1>
+          <p class="view-desc">取得したニュースの一覧です。カテゴリで絞り込みができます。</p>
+
+          <div class="search-bar">
+            <input type="text" id="searchInput" class="search-input" placeholder="タイトルで検索" aria-label="タイトルで検索">
+          </div>
+
+          <div class="filter-bar" id="categoryFilter"></div>
+
+          <div class="card table-wrap">
+            <table class="news-table">
+              <thead>
+                <tr>
+                  <th>カテゴリ</th>
+                  <th>タイトル</th>
+                  <th>取得日時</th>
+                  <th>AI要約</th>
+                  <th>配信状況</th>
+                </tr>
+              </thead>
+              <tbody id="newsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ③ AI要約プレビュー -->
+        <section class="view" id="view-preview">
+          <h1 class="view-title">AI要約プレビュー</h1>
+          <p class="view-desc">記事を選択すると、元ニュースとAI要約の比較を確認できます。</p>
+
+          <div class="preview-layout">
+            <div class="preview-selector card">
+              <h2 class="card-title">記事を選択</h2>
+              <ul class="article-select-list" id="articleSelectList"></ul>
+            </div>
+            <div class="preview-detail">
+              <div class="card">
+                <h2 class="card-title">元ニュース（架空）</h2>
+                <h3 class="preview-headline" id="previewTitle"></h3>
+                <p class="preview-meta" id="previewMeta"></p>
+                <p class="preview-body" id="previewBody"></p>
+              </div>
+              <div class="card card-accent">
+                <h2 class="card-title">AI要約</h2>
+                <p class="ai-meta" id="previewAiMeta"></p>
+                <p class="preview-summary" id="previewSummary"></p>
+              </div>
+              <div class="card">
+                <h2 class="card-title">重要ポイント</h2>
+                <ul class="point-list" id="previewPoints"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 配信イメージ -->
+        <section class="view" id="view-delivery">
+          <h1 class="view-title">配信イメージ</h1>
+          <p class="view-desc">AI要約されたニュースが、各配信先へどのように届くかのイメージです。すべて架空のサンプルデータです。</p>
+
+          <div class="delivery-grid">
+
+            <!-- LINE配信イメージ -->
+            <div class="card delivery-card">
+              <h2 class="card-title">LINE配信イメージ</h2>
+              <div class="mock line-mock">
+                <div class="line-mock-header">ニュースBot</div>
+                <div class="line-mock-body">
+                  <span class="line-date">2026年7月4日（土）</span>
+                  <div class="line-msg">
+                    <div class="line-bubble">おはようございます。<br>本日の重要ニュースを3件お届けします。</div>
+                    <span class="line-time">08:00</span>
+                  </div>
+                  <div class="line-msg">
+                    <div class="line-bubble"><strong>【IT】AIを活用した顧客対応システムの提供開始</strong><br>AIが問い合わせを自動判別して回答。夜間・休日の対応も可能に。</div>
+                    <span class="line-time">08:00</span>
+                  </div>
+                  <div class="line-msg">
+                    <div class="line-bubble"><strong>【経済】キャッシュレス決済の利用率が過去最高を更新</strong><br>小規模店舗への普及が進み、決済データの経営活用が今後の焦点に。</div>
+                    <span class="line-time">08:00</span>
+                  </div>
+                  <div class="line-msg">
+                    <div class="line-bubble"><strong>【ビジネス】中小企業向けDX支援サービスが開始</strong><br>初期設定から運用まで一括サポート。企業ごとの課題に対応。</div>
+                    <span class="line-time">08:00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Slack配信イメージ -->
+            <div class="card delivery-card">
+              <h2 class="card-title">Slack配信イメージ</h2>
+              <div class="mock slack-mock">
+                <div class="slack-mock-header"># 今日のニュース</div>
+                <div class="slack-mock-body">
+                  <div class="slack-msg">
+                    <span class="slack-avatar">N</span>
+                    <div class="slack-msg-body">
+                      <p class="slack-msg-meta"><strong>ニュースBot</strong> <span class="slack-app-badge">APP</span> <span class="slack-time">08:00</span></p>
+                      <p>本日の重要ニュースをお届けします。</p>
+                      <p><strong>【IT】AIを活用した顧客対応システムの提供開始</strong><br>AIが問い合わせを自動判別して回答。夜間・休日の対応も可能に。</p>
+                      <p><strong>【経済】キャッシュレス決済の利用率が過去最高を更新</strong><br>小規模店舗への普及が進み、決済データの経営活用が今後の焦点に。</p>
+                      <p><strong>【ビジネス】中小企業向けDX支援サービスが開始</strong><br>初期設定から運用まで一括サポート。企業ごとの課題に対応。</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- メール配信イメージ -->
+            <div class="card delivery-card">
+              <h2 class="card-title">メール配信イメージ</h2>
+              <div class="mock mail-mock">
+                <div class="mail-mock-header">
+                  <p class="mail-subject">【ニュースBot】本日の重要ニュース</p>
+                  <p class="mail-meta">差出人：ニュースBot &lt;bot@example.com&gt;</p>
+                  <p class="mail-meta">宛先：you@example.com｜2026年7月4日 08:00</p>
+                </div>
+                <div class="mail-mock-body">
+                  <p>おはようございます。ニュースBotです。<br>本日の重要ニュースを3件お届けします。</p>
+                  <ul class="mail-news-list">
+                    <li><strong>【IT】AIを活用した顧客対応システムの提供開始</strong>AIが問い合わせを自動判別して回答。夜間・休日の対応も可能に。</li>
+                    <li><strong>【経済】キャッシュレス決済の利用率が過去最高を更新</strong>小規模店舗への普及が進み、決済データの経営活用が今後の焦点に。</li>
+                    <li><strong>【ビジネス】中小企業向けDX支援サービスが開始</strong>初期設定から運用まで一括サポート。企業ごとの課題に対応。</li>
+                  </ul>
+                  <p class="mail-footer">※本メールはニュースBotより自動配信されています。</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <p class="delivery-note">AIが自動取得・要約・分類したニュースを、設定した配信先へ毎日自動で届けるイメージです。</p>
+        </section>
+
+        <!-- ④ 仕組み説明 -->
+        <section class="view" id="view-flow">
+          <h1 class="view-title">仕組み説明</h1>
+          <p class="view-desc">ニュースが自動配信されるまでの流れです。</p>
+
+          <div class="flow">
+            <div class="flow-step">
+              <span class="flow-num">1</span>
+              <div class="flow-body">
+                <h2>ニュース取得</h2>
+                <p>News APIから最新ニュースを自動取得します。取得間隔やキーワードは自由に設定できます。</p>
+              </div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+              <span class="flow-num">2</span>
+              <div class="flow-body">
+                <h2>AI要約</h2>
+                <p>OpenAI APIを利用して、記事の内容を短く分かりやすい要約に変換します。</p>
+              </div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+              <span class="flow-num">3</span>
+              <div class="flow-body">
+                <h2>カテゴリ分類</h2>
+                <p>ビジネス・IT・経済などのカテゴリへAIが自動で分類します。</p>
+              </div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+              <span class="flow-num">4</span>
+              <div class="flow-body">
+                <h2>LINE・Slack・メールへ自動配信</h2>
+                <p>設定した配信先へ、要約されたニュースを自動でお届けします。</p>
+              </div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+              <span class="flow-num">5</span>
+              <div class="flow-body">
+                <h2>配信履歴を保存</h2>
+                <p>いつ・どこへ・何を配信したかを記録し、後から確認できます。</p>
+              </div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+              <span class="flow-num">6</span>
+              <div class="flow-body">
+                <h2>管理画面へ保存</h2>
+                <p>取得・要約・配信のすべての情報を管理画面に保存し、いつでも一覧で確認できます。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 導入後のイメージ -->
+          <h2 class="section-title">導入後のイメージ</h2>
+
+          <div class="delivery-grid">
+
+            <!-- ① 管理画面 -->
+            <div class="card delivery-card">
+              <h2 class="card-title">① 管理画面</h2>
+              <div class="mock usage-mock">
+                <div class="usage-mock-header">ニュースBot 管理画面</div>
+                <ul class="usage-steps">
+                  <li><span>ニュース取得</span><span class="status status-delivered">完了</span></li>
+                  <li><span>AI要約</span><span class="status status-delivered">完了</span></li>
+                  <li><span>カテゴリ分類</span><span class="status status-delivered">完了</span></li>
+                  <li><span>配信先選択</span><span class="usage-value">LINE・Slack・メール</span></li>
+                  <li><span>送信</span><span class="status status-delivered">完了</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- ② 送信結果 -->
+            <div class="card delivery-card">
+              <h2 class="card-title">② 送信結果</h2>
+              <div class="mock usage-mock">
+                <div class="usage-mock-header">送信結果</div>
+                <ul class="usage-steps">
+                  <li><span>LINE</span><span class="status status-delivered">送信成功</span></li>
+                  <li><span>Slack</span><span class="status status-delivered">送信成功</span></li>
+                  <li><span>メール</span><span class="status status-delivered">送信成功</span></li>
+                  <li><span>配信日時</span><span class="usage-value">2026-07-04 08:00</span></li>
+                  <li><span>処理件数</span><span class="usage-value">3件</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- ③ 配信内容サンプル -->
+            <div class="card delivery-card">
+              <h2 class="card-title">③ 配信内容サンプル</h2>
+              <div class="mock usage-mock">
+                <div class="usage-mock-header">配信内容サンプル（実際の画面ではありません）</div>
+                <div class="usage-sample">
+                  <p class="usage-sample-label">LINE</p>
+                  <div class="usage-sample-box">
+                    <p><strong>【ニュースBot】本日の重要ニュース</strong></p>
+                    <p>■ IT<br>AIが問い合わせを自動判別して回答する顧客対応システムが提供開始。</p>
+                    <p>■ 経済<br>キャッシュレス決済の利用率が過去最高を更新。</p>
+                    <p>■ ビジネス<br>中小企業向けDX支援サービスが開始。</p>
+                  </div>
+                  <p class="usage-sample-label">Slack</p>
+                  <div class="usage-sample-box">
+                    <p><strong># 今日のニュース</strong></p>
+                    <p>・【IT】AIを活用した顧客対応システムの提供開始</p>
+                    <p>・【経済】キャッシュレス決済の利用率が過去最高を更新</p>
+                    <p>・【ビジネス】中小企業向けDX支援サービスが開始</p>
+                  </div>
+                  <p class="usage-sample-label">メール</p>
+                  <div class="usage-sample-box">
+                    <p><strong>件名：【ニュースBot】本日の重要ニュース</strong></p>
+                    <p>本文：AI要約されたニュース一覧（IT・経済・ビジネスの3件）</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <p class="delivery-note">このデモでは、ニュース取得からAI要約・配信までの流れと、利用者へ届く内容をイメージしやすいようサンプルとして表示しています。</p>
+        </section>
+
+        <!-- ⑤ このシステムでできること -->
+        <section class="view" id="view-features">
+          <h1 class="view-title">このシステムでできること</h1>
+          <p class="view-desc">情報収集から共有までを一つのシステムで完結できます。</p>
+
+          <div class="feature-grid">
+            <div class="feature-card">
+              <h2>ニュース自動取得</h2>
+              <p>指定したキーワードやジャンルのニュースを毎日自動で収集します。</p>
+            </div>
+            <div class="feature-card">
+              <h2>AI要約</h2>
+              <p>長い記事もAIが数行に要約。読む時間を大幅に削減します。</p>
+            </div>
+            <div class="feature-card">
+              <h2>カテゴリ分類</h2>
+              <p>記事内容をAIが判定し、カテゴリごとに自動で整理します。</p>
+            </div>
+            <div class="feature-card">
+              <h2>LINE配信</h2>
+              <p>LINE公式アカウントを通じて、要約ニュースを直接お届けします。</p>
+            </div>
+            <div class="feature-card">
+              <h2>Slack通知</h2>
+              <p>チームのSlackチャンネルへ自動投稿し、社内共有を効率化します。</p>
+            </div>
+            <div class="feature-card">
+              <h2>メール配信</h2>
+              <p>毎朝決まった時間に、要約ニュースをメールでまとめて配信します。</p>
+            </div>
+            <div class="feature-card">
+              <h2>履歴管理</h2>
+              <p>配信したニュースの履歴を保存し、いつでも振り返りができます。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ⑥ 導入メリット -->
+        <section class="view" id="view-merits">
+          <h1 class="view-title">導入メリット</h1>
+          <p class="view-desc">ニュースBotの導入で、日々の情報収集が変わります。</p>
+
+          <ul class="merit-list">
+            <li class="merit-item">
+              <h2>情報収集時間を短縮</h2>
+              <p>複数のニュースサイトを巡回する必要がなくなり、1日あたりの情報収集時間を大幅に削減できます。</p>
+            </li>
+            <li class="merit-item">
+              <h2>重要ニュースだけ確認できる</h2>
+              <p>AIが要約・分類するため、自分に必要な情報だけを短時間で確認できます。</p>
+            </li>
+            <li class="merit-item">
+              <h2>社内共有を効率化</h2>
+              <p>Slackやメールでチームへ自動共有されるため、情報の伝達漏れがなくなります。</p>
+            </li>
+            <li class="merit-item">
+              <h2>見逃し防止</h2>
+              <p>毎日自動で取得・配信されるため、重要なニュースを見逃す心配がありません。</p>
+            </li>
+            <li class="merit-item">
+              <h2>毎日の情報収集を自動化</h2>
+              <p>一度設定すれば、あとはすべて自動。人の手をかけずに情報が届き続けます。</p>
+            </li>
+          </ul>
+        </section>
+
+        <!-- ⑦ このデモについて -->
+        <section class="view" id="view-about">
+          <h1 class="view-title">このデモについて</h1>
+          <p class="view-desc">本アプリの位置づけについてのご案内です。</p>
+
+          <div class="card about-card">
+            <h2 class="card-title">ポートフォリオ用デモ</h2>
+            <p>本アプリは、ニュースの自動収集・AI要約・自動配信の業務フローを分かりやすく伝えるための<strong>ポートフォリオ用デモ</strong>です。表示されているニュースはすべて架空のサンプルデータであり、実在するニュース・企業・人物・団体とは一切関係ありません。</p>
+          </div>
+
+          <div class="card about-card">
+            <h2 class="card-title">想定している連携サービス</h2>
+            <p>本番環境では、以下の外部サービスとの連携を想定しています。デモ版のため、実際のAPI接続は行っていません。</p>
+            <table class="about-table">
+              <tbody>
+                <tr><th>News API</th><td>最新ニュースの自動取得</td></tr>
+                <tr><th>OpenAI API</th><td>記事のAI要約・カテゴリ分類・重要ポイント抽出</td></tr>
+                <tr><th>LINE Messaging API</th><td>LINEへの自動配信</td></tr>
+                <tr><th>Slack API</th><td>Slackチャンネルへの自動通知</td></tr>
+                <tr><th>メール送信サービス</th><td>メールでの定時配信</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <footer class="footer">
+      <p>ニュースBot（デモ版）｜掲載しているニュースはすべて架空のサンプルデータです。</p>
+    </footer>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
